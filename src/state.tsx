@@ -8,14 +8,12 @@ import {
 } from "react";
 import { challenges, questions, type Difficulty, type Question } from "./data";
 import {
-  TOPICS,
   freshState,
   isValidUsername,
   localDate,
   migrateState,
   normalizeUsername,
   type RecallState,
-  type Topic,
 } from "./domain";
 export { TOPICS, isValidUsername, normalizeUsername } from "./domain";
 
@@ -31,6 +29,8 @@ const cleanReferences = (value: RecallState) => {
     value.codeStats.passed,
     value.codeStats.completed.length,
   );
+  for (const id of Object.keys(value.codeDrafts ?? {}))
+    if (!challengeIds.has(id)) delete value.codeDrafts[id];
   return value;
 };
 const load = () => {
@@ -38,6 +38,9 @@ const load = () => {
     const raw = localStorage.getItem(STORAGE_KEY);
     return raw ? cleanReferences(migrateState(JSON.parse(raw))) : freshState();
   } catch {
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch {}
     return freshState();
   }
 };
@@ -54,6 +57,8 @@ interface RecallContextValue {
   answer: (question: Question, correct: boolean) => void;
   finishSession: () => void;
   registerCodeAttempt: (challengeId: string, passed: boolean) => boolean;
+  saveCodeDraft: (challengeId: string, code: string) => void;
+  clearCodeDraft: (challengeId: string) => void;
   restore: (input: unknown) => void;
   reset: () => void;
 }
@@ -118,10 +123,10 @@ export function RecallProvider({ children }: { children: ReactNode }) {
           touch(n);
           n.activity.daily.answers++;
           n.stats.totalAnswers++;
-          n.topicStats[question.topic as Topic].answered++;
+          n.topicStats[question.topic].answered++;
           if (correct) {
             n.stats.correctAnswers++;
-            n.topicStats[question.topic as Topic].correct++;
+            n.topicStats[question.topic].correct++;
             n.errors = n.errors.filter((id) => id !== question.id);
           } else if (!n.errors.includes(question.id))
             n.errors.push(question.id);
@@ -137,7 +142,7 @@ export function RecallProvider({ children }: { children: ReactNode }) {
         commit((s) => {
           const n = structuredClone(s);
           n.codeStats.attempts++;
-          if (first) {
+          if (passed && !n.codeStats.completed.includes(id)) {
             touch(n);
             n.activity.daily.answers++;
             n.codeStats.completed.push(id);
@@ -147,11 +152,23 @@ export function RecallProvider({ children }: { children: ReactNode }) {
         });
         return first;
       },
+      saveCodeDraft: (id, code) =>
+        commit((s) => {
+          const n = structuredClone(s);
+          n.codeDrafts[id] = code;
+          return n;
+        }),
+      clearCodeDraft: (id) =>
+        commit((s) => {
+          const n = structuredClone(s);
+          delete n.codeDrafts[id];
+          return n;
+        }),
       restore: (input) => {
         const restored = cleanReferences(migrateState(input));
         if (!isValidUsername(restored.profile.name))
           throw new Error("Respaldo inválido");
-        commit(() => ({ ...restored, onboarded: true }));
+        commit((s) => ({ ...restored, onboarded: s.onboarded }));
       },
       reset: () => {
         try {

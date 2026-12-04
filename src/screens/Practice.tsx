@@ -1,15 +1,19 @@
 import type { Difficulty } from "../data";
 import { useRecall } from "../state";
+import { challengeProgress } from "../domain";
 import { Arrow, label, type View } from "./shared";
 
 export function Practice({
   go,
   startQuiz,
+  openCode,
 }: {
   go: (view: View) => void;
   startQuiz: (topic?: string, review?: boolean) => void;
+  openCode: () => void;
 }) {
   const { state, streak, setDifficulty } = useRecall();
+  const { done, total } = challengeProgress(state.codeStats.completed);
   return (
     <section className="screen active">
       <p className="eyebrow">PRACTICAR</p>
@@ -52,13 +56,20 @@ export function Practice({
               ? `${state.errors.length} preguntas por dominar.`
               : "No tienes errores pendientes."
           }
+          disabled={state.errors.length === 0}
           onClick={() => startQuiz(undefined, true)}
+        />
+        <Mode
+          title={`${done} de ${total} listos`}
+          eyebrow="RETOS DE CÓDIGO"
+          copy="Ver los 9 retos por dificultad y su estado."
+          onClick={() => go("challenges")}
         />
         <Mode
           title="Escribe y ejecuta tests"
           eyebrow="CÓDIGO REAL"
           copy="Completa una función y prueba casos normales y extremos."
-          onClick={() => go("code")}
+          onClick={openCode}
         />
       </div>
       <div className="notice">
@@ -72,15 +83,17 @@ function Mode({
   eyebrow,
   title,
   copy,
+  disabled = false,
   onClick,
 }: {
   eyebrow: string;
   title: string;
   copy: string;
+  disabled?: boolean;
   onClick: () => void;
 }) {
   return (
-    <button className="mode-card" onClick={onClick}>
+    <button className="mode-card" onClick={onClick} disabled={disabled}>
       <div className="mode-copy">
         <p className="eyebrow">{eyebrow}</p>
         <strong>{title}</strong>

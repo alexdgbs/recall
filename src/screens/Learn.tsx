@@ -1,10 +1,13 @@
 import { useState } from "react";
 import { concepts } from "../data";
+import { normalizeSearch, topicLabel } from "../domain";
+import { conceptTags } from "./shared";
 
 export function Learn() {
   const [term, setTerm] = useState("");
+  const needle = normalizeSearch(term);
   const visible = concepts.filter((c) =>
-    (c.name + c.group + c.summary).toLowerCase().includes(term.toLowerCase()),
+    normalizeSearch(c.name + c.group + c.summary).includes(needle),
   );
   return (
     <section className="screen active">
@@ -26,12 +29,15 @@ export function Learn() {
           <article className="card learn-card" key={c.name}>
             <div className="learn-card-head">
               <h3>{c.name}</h3>
-              <span className="tag">{c.group}</span>
+              <span className="tag">{topicLabel(c.group)}</span>
             </div>
             <p>{c.summary}</p>
             <div className="tags">
-              <span className="tag">{c.returns}</span>
-              <span className="tag">{c.mutates}</span>
+              {conceptTags(c).map((tag) => (
+                <span className="tag" key={tag}>
+                  {tag}
+                </span>
+              ))}
             </div>
             <pre className="code code-example">{c.example}</pre>
           </article>

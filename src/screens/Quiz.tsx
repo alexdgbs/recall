@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { concepts, questions, type Difficulty, type Question } from "../data";
 import { useRecall } from "../state";
 import { Icon } from "../components/Icon";
-import { shuffle } from "./shared";
+import { conceptTags, shuffle } from "./shared";
 
 export function Quiz({
   pool,
@@ -17,17 +17,30 @@ export function Quiz({
   const [index, setIndex] = useState(0);
   const [choice, setChoice] = useState<number | null>(null);
   const [score, setScore] = useState(0);
+  const [answered, setAnswered] = useState(0);
+  const finished = useRef(false);
+  const nextRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (choice !== null)
+      nextRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [choice]);
+  const close = () => {
+    if (answered > 0 && !finished.current) finishSession();
+    onClose();
+  };
   const q = pool[index];
   const concept = concepts.find((c) => c.name === q?.concept);
   const select = (i: number) => {
     if (choice !== null || !q) return;
     setChoice(i);
+    setAnswered((a) => a + 1);
     const ok = i === q.correct;
     if (ok) setScore((s) => s + 1);
     answer(q, ok);
   };
   const next = () => {
     if (index === pool.length - 1) {
+      finished.current = true;
       finishSession();
       onClose();
     } else {
@@ -37,17 +50,17 @@ export function Quiz({
   };
   if (!q)
     return (
-      <section className="screen active">
+      <section className="screen no-nav active">
         <div className="card empty show">No hay preguntas disponibles.</div>
-        <button className="white-btn full-action" onClick={onClose}>
+        <button className="white-btn full-action" onClick={close}>
           Volver
         </button>
       </section>
     );
   return (
-    <section className="screen active">
+    <section className="screen no-nav active">
       <div className="quiz-head">
-        <button className="icon-btn" onClick={onClose} aria-label="Cerrar">
+        <button className="icon-btn" onClick={close} aria-label="Cerrar">
           <Icon name="close" />
         </button>
         <div className="quiz-center">
@@ -70,9 +83,7 @@ export function Quiz({
             : q.hint}
         </p>
       </div>
-      <pre className="code code-box">
-        {q.code || "Selecciona la respuesta."}
-      </pre>
+      <pre className="code code-box">{q.code}</pre>
       <div className="answers">
         {q.options.map((option, i) => (
           <button
@@ -109,16 +120,20 @@ export function Quiz({
             <div className="concept show">
               <h4>Concepto: {concept.name}</h4>
               <p>{concept.summary}</p>
-              <div className="tags">
-                <span className="tag">{concept.returns}</span>
-                <span className="tag">{concept.mutates}</span>
-              </div>
+            <div className="tags">
+              {conceptTags(concept).map((tag) => (
+                <span className="tag" key={tag}>
+                  {tag}
+                </span>
+              ))}
+            </div>
               <pre className="code code-example">{concept.example}</pre>
             </div>
           )}
         </div>
       )}
       <button
+        ref={nextRef}
         className={`white-btn next-btn ${choice !== null ? "show" : ""}`}
         onClick={next}
       >

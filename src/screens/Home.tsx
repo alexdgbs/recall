@@ -1,12 +1,26 @@
 import { TOPICS, useRecall } from "../state";
 import { Icon } from "../components/Icon";
-import { topicMeta, type View } from "./shared";
+import { topicMeta } from "./shared";
+import type { Difficulty } from "../data";
+
+const sessionCopy: Record<Difficulty, { title: string; copy: string }> = {
+  basic: {
+    title: "Repaso básico",
+    copy: "Preguntas cortas de sintaxis, arrays y funciones.",
+  },
+  intermediate: {
+    title: "Repaso intermedio",
+    copy: "Una mezcla de sintaxis, arrays, funciones y lógica.",
+  },
+  technical: {
+    title: "Prueba técnica",
+    copy: "Preguntas de prueba técnica, sin pistas.",
+  },
+};
 
 export function Home({
-  go,
   startQuiz,
 }: {
-  go: (view: View) => void;
   startQuiz: (topic?: string, review?: boolean) => void;
 }) {
   const { state, accuracy, streak } = useRecall();
@@ -14,22 +28,23 @@ export function Home({
     goal = state.settings.dailyGoal,
     pct = Math.min(100, Math.round((done / goal) * 100));
   const initials = (state.profile.name[0] || "R").toUpperCase();
+  const session = sessionCopy[state.settings.difficulty];
   return (
     <section className="screen active">
       <div className="app-header">
         <div className="greeting">
           <p>Bienvenido</p>
           <h2>{state.profile.name}</h2>
+          <p className="greeting-sub">
+            Quiz, referencia y retos de JavaScript, todo en este dispositivo.
+          </p>
         </div>
         <div className="avatar">{initials}</div>
       </div>
       <div className="card session">
         <p className="eyebrow">SESIÓN RECOMENDADA</p>
-        <h3>Repaso técnico mixto</h3>
-        <p>
-          Una mezcla breve de sintaxis, arrays, funciones y lógica de
-          entrevistas.
-        </p>
+        <h3>{session.title}</h3>
+        <p>{session.copy}</p>
         <button className="white-btn" onClick={() => startQuiz()}>
           Empezar práctica
         </button>
@@ -73,6 +88,7 @@ export function Home({
       <button
         className="card review-card review-button"
         onClick={() => startQuiz(undefined, true)}
+        disabled={state.errors.length === 0}
       >
         <div>
           <p className="eyebrow">REPASAR ERRORES</p>
@@ -96,7 +112,7 @@ export function Home({
           return (
             <div className="topic-progress-item" key={topic}>
               <div className="topic-progress-head">
-                <strong>{topic === "Metodos" ? "Métodos" : topic}</strong>
+                <strong>{topicMeta[topic].title}</strong>
                 <span>
                   {item.answered
                     ? `${item.correct} de ${item.answered} correctas`
@@ -110,11 +126,11 @@ export function Home({
       </div>
       <div className="section-head">
         <h3>Qué practicar</h3>
-        <span>12 áreas</span>
+        <span>{TOPICS.length} áreas</span>
       </div>
       <div className="topics">
         {TOPICS.map((topic, i) => {
-          const meta = topicMeta[i];
+          const meta = topicMeta[topic];
           return (
             <button
               className="topic"
@@ -123,14 +139,14 @@ export function Home({
             >
               <div className="topic-top">
                 <div className="topic-icon">
-                  <Icon name={meta[2]} />
+                  <Icon name={meta.icon} />
                 </div>
                 <span className="topic-num">
                   {String(i + 1).padStart(2, "0")}
                 </span>
               </div>
-              <strong>{meta[0]}</strong>
-              <small>{meta[1]}</small>
+              <strong>{meta.title}</strong>
+              <small>{meta.desc}</small>
             </button>
           );
         })}

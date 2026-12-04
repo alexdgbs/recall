@@ -1,29 +1,103 @@
 import type { Difficulty } from "../data";
-import { Icon } from "../components/Icon";
+import type { Topic } from "../domain";
+import { topicLabel } from "../domain";
+import { readBackup } from "../services/backup";
+import { Icon, type IconName } from "../components/Icon";
 
-export type View = "home" | "learn" | "practice" | "quiz" | "code" | "profile";
+export type View =
+  | "home"
+  | "learn"
+  | "practice"
+  | "challenges"
+  | "quiz"
+  | "code"
+  | "profile";
 export const label = (value: Difficulty) =>
   value === "technical"
     ? "Prueba técnica"
     : value === "intermediate"
       ? "Intermedio"
       : "Básico";
+export const tryRestore = (
+  restore: (input: unknown) => void,
+  code: string,
+) => {
+  try {
+    restore(readBackup(code.trim()));
+    return "Datos restaurados correctamente.";
+  } catch {
+    return "Ese código no es válido o está incompleto.";
+  }
+};
 export const Arrow = () => <Icon name="arrow" />;
 export const Back = () => <Icon name="back" />;
-export const topicMeta = [
-  ["Fundamentos", "let · const · tipos · ===", "fundamentals"],
-  ["Condicionales", "if · else · switch · ternario", "control"],
-  ["Bucles", "for · while · for...of · for...in", "loops"],
-  ["Arrays", "slice · splice · push · pop", "arrays"],
-  ["Métodos", "map · filter · find · reduce", "methods"],
-  ["Funciones", "function · arrow · callback", "functions"],
-  ["Objetos", "keys · values · destructuring", "objects"],
-  ["Set y Map", "unique · add · get · set", "collections"],
-  ["Asincronía", "Promise · async · await", "async"],
-  ["DOM y eventos", "selector · click · textContent", "dom"],
-  ["Errores", "try · catch · throw", "errors"],
-  ["Algoritmos", "buscar · contar · duplicados · Big O", "algorithms"],
-] as const;
+export const conceptTags = (concept: { returns: string; mutates: string }) =>
+  [concept.returns, concept.mutates].filter((tag) => tag !== "No aplica");
+export const topicMeta: Record<
+  Topic,
+  { title: string; desc: string; icon: IconName }
+> = {
+  Fundamentos: {
+    title: topicLabel("Fundamentos"),
+    desc: "let · const · tipos · ===",
+    icon: "fundamentals",
+  },
+  Control: {
+    title: topicLabel("Control"),
+    desc: "if · else · switch · ternario",
+    icon: "control",
+  },
+  Bucles: {
+    title: topicLabel("Bucles"),
+    desc: "for · while · for...of · for...in",
+    icon: "loops",
+  },
+  Arrays: {
+    title: topicLabel("Arrays"),
+    desc: "slice · splice · push · pop",
+    icon: "arrays",
+  },
+  Metodos: {
+    title: topicLabel("Metodos"),
+    desc: "map · filter · find · reduce",
+    icon: "methods",
+  },
+  Funciones: {
+    title: topicLabel("Funciones"),
+    desc: "function · arrow · callback",
+    icon: "functions",
+  },
+  Objetos: {
+    title: topicLabel("Objetos"),
+    desc: "keys · values · destructuring",
+    icon: "objects",
+  },
+  Colecciones: {
+    title: topicLabel("Colecciones"),
+    desc: "unique · add · get · set",
+    icon: "collections",
+  },
+  Async: {
+    title: topicLabel("Async"),
+    desc: "Promise · async · await",
+    icon: "async",
+  },
+  DOM: {
+    title: topicLabel("DOM"),
+    desc: "selector · click · textContent",
+    icon: "dom",
+  },
+  Errores: {
+    title: topicLabel("Errores"),
+    desc: "try · catch · throw",
+    icon: "errors",
+  },
+  Algoritmos: {
+    title: topicLabel("Algoritmos"),
+    desc: "buscar · contar · duplicados · Big O",
+    icon: "algorithms",
+  },
+};
 export const shuffle = <T,>(items: T[]) => {
   const copy = [...items];
   for (let i = copy.length - 1; i > 0; i--) {
